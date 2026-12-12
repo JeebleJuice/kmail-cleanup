@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import csv
+import base64
 import email
 import email.parser
 import email.policy
@@ -93,14 +94,17 @@ def query(sql: str) -> list[list[str]]:
 def message_rows(collection_id: int) -> list[list[str]]:
     return query(
         "SELECT i.id,CONVERT(i.remoteId USING utf8mb4),DATE_FORMAT(i.datetime,'%Y-%m-%d %H:%i:%s'),"
-        "i.size,CONVERT(p.data USING utf8mb4) "
+        "i.size,CASE WHEN p.storage=1 "
+        "THEN CONCAT('file:',CONVERT(p.data USING utf8mb4)) "
+        "ELSE CONCAT('inline:',REPLACE(TO_BASE64(p.data),CHAR(10),'')) END "
         "FROM pimitemtable i JOIN parttable p ON p.pimItemId=i.id "
         "JOIN parttypetable pt ON pt.id=p.partTypeId "
-        f"WHERE i.collectionId={collection_id} AND pt.name='RFC822' AND p.storage=1 ORDER BY i.id"
+        f"WHERE i.collectionId={collection_id} AND pt.name='RFC822' ORDER BY i.id"
     )
 
 
 def payload_path(reference: str) -> Path:
+    reference = reference.removeprefix("file:")
     number = int(reference.split("_", 1)[0])
     return ROOT / f"{number % 100:02d}" / reference
 
@@ -115,8 +119,11 @@ def clean_header(value: str | None) -> str:
 
 
 def load_headers(reference: str) -> email.message.Message | None:
-    path = payload_path(reference)
     try:
+        if reference.startswith("inline:"):
+            payload = base64.b64decode(reference.removeprefix("inline:"), validate=True)
+            return email.parser.BytesHeaderParser(policy=email.policy.default).parsebytes(payload)
+        path = payload_path(reference)
         with path.open("rb") as handle:
             return email.parser.BytesHeaderParser(policy=email.policy.default).parse(handle)
     except (OSError, ValueError, email.errors.MessageError):
@@ -130,9 +137,9 @@ def addresses(msg: email.message.Message, fields: tuple[str, ...]) -> set[str]:
     return {addr.lower() for _, addr in getaddresses(values) if "@" in addr}
 
 
-def sent_contacts() -> set[str]:
+def sent_contacts(sent_id: int | None = None) -> set[str]:
     contacts: set[str] = set()
-    for row in message_rows(SENT_ID):
+    for row in message_rows(SENT_ID if sent_id is None else sent_id):
         msg = load_headers(row[4])
         if msg:
             contacts.update(addresses(msg, ("to", "cc", "bcc")))

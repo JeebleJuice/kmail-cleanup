@@ -2,6 +2,7 @@ __pycache__/
 runs/
 build/
 config.json
+blocked_senders.json
 kmail_cleanup_move
 node_modules/
 dist/

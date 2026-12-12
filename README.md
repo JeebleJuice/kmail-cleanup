@@ -1,9 +1,11 @@
 # KMail cleanup
 
 A local-first desktop app and CLI for conservative KMail/Akonadi organization.
-Choose presets, teach it from recent KMail headers, preview the exact matches,
-then route cleanup candidates to `Review` and completed-transaction mail to
-`Receipts`. It never permanently deletes messages.
+Choose presets, teach it from recent KMail headers, preview the exact matches
+across normal account folders,
+then route cleanup candidates to `Review`, completed-transaction mail to
+`Receipts`, and active product-support conversations to `Support`. It never
+permanently deletes messages.
 
 ## Desktop app
 
@@ -40,7 +42,7 @@ presets. Every prediction still goes through the normal preview workflow.
 
 Receipt routing starts with built-in English and Danish context for strong
 completed-transaction signals such as receipts, kvitteringer, successful
-payments, and order confirmations. Negative context—including overdue invoices,
+payments, order confirmations, and received-order notices. Negative context—including overdue invoices,
 failed payments, action-required notices, refunds, and shipping updates—stays
 out of `Receipts`. The preview records a destination for every candidate, and
 apply revalidates and acknowledges each destination batch separately.
@@ -64,7 +66,7 @@ npm run desktop:build
 
 ## Setup
 
-1. Create `Review` and `Receipts` folders in KMail. Copy `config.example.json`
+1. Create `Review`, `Receipts`, and `Support` folders in KMail. Copy `config.example.json`
    to `config.json` and fill in your Akonadi resource, collection IDs, folder
    names, and cleanup rules—or use **Mail setup → Scan
    Akonadi** in the desktop app. `config.json` is ignored by Git because these
@@ -102,11 +104,15 @@ To apply a particular preview, use:
 ```
 
 Before moving anything, the tool verifies the configured Akonadi account and
-folder identities, the message IDs and IMAP UIDs, and the synchronization state.
-If you already moved some previewed messages out of Inbox, the app updates the
-remaining count when it regains focus and apply safely skips those messages.
-An item that remains in Inbox but changed identity or is still syncing continues
-to stop the run and requires a fresh preview.
+folder identities, each message's source folder, message ID, IMAP UID, and
+synchronization state. It scans ordinary top-level mail folders, including
+Inbox, Sent, Archive, Review, Receipts, and Support, while excluding Drafts,
+Outbox, Junk, Deleted, Notes, and synchronization-error folders. Support
+classification follows standard thread headers so incoming and outgoing parts
+of one conversation stay together. If you already filed a previewed message,
+the app updates the remaining count and safely skips it. A message that moved
+somewhere unexpected, changed identity, or is still syncing stops the run and
+requires a fresh preview.
 Each batch waits for server acknowledgement. If a run stops with an error,
 inspect the report and Akonadi state before trying again.
 

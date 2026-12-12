@@ -18,13 +18,25 @@ struct ToolResult { ok: bool, stdout: String, stderr: String }
 struct RunSummary { id: String, path: String, summary: String, candidates: usize }
 
 #[derive(Serialize, Deserialize)]
-struct CandidateRow { akonadi_id: String, imap_uid: String, #[serde(default)] destination: String, reason: String, sender: String, subject: String }
+struct CandidateRow {
+    akonadi_id: String,
+    imap_uid: String,
+    #[serde(default)]
+    source_id: String,
+    #[serde(default)]
+    source_name: String,
+    #[serde(default)]
+    destination: String,
+    reason: String,
+    sender: String,
+    subject: String,
+}
 
 #[derive(Serialize)]
 struct RunDetail { id: String, path: String, summary: String, candidates: usize, rows: Vec<CandidateRow> }
 
 #[derive(Serialize, Deserialize)]
-struct PreviewStatus { id: String, original: usize, pending: usize, no_longer_in_inbox: usize, changed: usize }
+struct PreviewStatus { id: String, original: usize, pending: usize, already_filed: usize, changed: usize }
 
 #[derive(Serialize)]
 struct CollectionInfo { id: i64, name: String, parent_id: Option<i64>, resource: String }
@@ -40,6 +52,8 @@ struct RequiredConfig {
     review_name: String,
     receipts_id: i64,
     receipts_name: String,
+    support_id: i64,
+    support_name: String,
     cleanup_rules: Vec<Value>,
     enabled_presets: Vec<String>,
     ai_settings: AiSettings,
@@ -72,10 +86,11 @@ fn validate_config(value: &Value) -> Result<(), String> {
     let config: RequiredConfig = serde_json::from_value(value.clone())
         .map_err(|error| format!("Invalid configuration: {error}"))?;
     if config.resource.trim().is_empty() || config.account_root_name.trim().is_empty()
-        || config.review_name.trim().is_empty() || config.receipts_name.trim().is_empty() {
+        || config.review_name.trim().is_empty() || config.receipts_name.trim().is_empty()
+        || config.support_name.trim().is_empty() {
         return Err("Resource, account name, and destination folder names are required".into());
     }
-    if [config.account_root_id, config.inbox_id, config.sent_id, config.review_id, config.receipts_id].iter().any(|id| *id <= 0) {
+    if [config.account_root_id, config.inbox_id, config.sent_id, config.review_id, config.receipts_id, config.support_id].iter().any(|id| *id <= 0) {
         return Err("All collection IDs must be positive numbers".into());
     }
     if config.cleanup_rules.len() > 2_000 { return Err("Too many cleanup rules".into()); }
@@ -264,6 +279,7 @@ mod tests {
             "resource":"resource", "account_root_id":1, "account_root_name":"Account",
             "inbox_id":2, "sent_id":3, "review_id":4, "review_name":"Review",
             "receipts_id":5, "receipts_name":"Receipts",
+            "support_id":6, "support_name":"Support",
             "cleanup_rules":[], "enabled_presets":["delete-everything"],
             "ai_settings":{"enabled":true,"confidence_threshold":0.9,"min_examples_per_class":4},
             "training_examples":[]

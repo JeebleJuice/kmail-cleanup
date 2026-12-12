@@ -21,6 +21,8 @@ export type Config = {
   review_name: string;
   receipts_id: number;
   receipts_name: string;
+  support_id: number;
+  support_name: string;
   database: string;
   akonadi_socket: string;
   payload_root: string;
@@ -44,14 +46,14 @@ export type MailExample = {
   from: string;
   subject: string;
   classification: "remove" | "keep";
-  destination: "keep" | "review" | "receipts";
+  destination: "keep" | "review" | "receipts" | "support" | "career";
   reason: string;
   generic_category: string;
 };
 
 export type Run = { id: string; path: string; summary: string; candidates: number };
-export type Candidate = { akonadi_id: string; imap_uid: string; destination?: "review" | "receipts"; reason: string; sender: string; subject: string };
+export type Candidate = { akonadi_id: string; imap_uid: string; source_id?: string; source_name?: string; account_name?: string; destination?: "review" | "receipts" | "support" | "career"; reason: string; sender: string; subject: string };
 export type RunDetail = Run & { rows: Candidate[] };
-export type PreviewStatus = { id: string; original: number; pending: number; no_longer_in_inbox: number; changed: number };
+export type PreviewStatus = { id: string; original: number; pending: number; already_filed: number; changed: number };
 export type ToolResult = { ok: boolean; stdout: string; stderr: string };
 export type CollectionInfo = { id: number; name: string; parent_id: number | null; resource: string };

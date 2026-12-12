@@ -125,10 +125,13 @@ int main(int argc, char **argv)
     bool accountOk = false;
     bool inboxOk = false;
     const auto accountRootId = valueFor(QStringLiteral("--account-root")).toLongLong(&accountOk);
-    const auto inboxId = valueFor(QStringLiteral("--inbox")).toLongLong(&inboxOk);
+    const QString sourceValue = valueFor(QStringLiteral("--source")).isEmpty()
+        ? valueFor(QStringLiteral("--inbox"))
+        : valueFor(QStringLiteral("--source"));
+    const auto inboxId = sourceValue.toLongLong(&inboxOk);
     const QString folderName = valueFor(QStringLiteral("--destination-name"));
     if (!accountOk || !inboxOk || accountRootId <= 0 || inboxId <= 0 || folderName.isEmpty()) {
-        qCritical() << "Required options: --account-root ID --inbox ID --destination-name NAME";
+        qCritical() << "Required options: --account-root ID --source ID --destination-name NAME";
         return 1;
     }
     const auto ids = readIds(csvPath);
@@ -146,7 +149,7 @@ int main(int argc, char **argv)
 
     Collection destination = findReviewFolder(fetch.collections(), folderName);
     output << QStringLiteral("Candidates: %1\n").arg(ids.size());
-    output << QStringLiteral("Source Inbox ID: %1\n").arg(inboxId);
+    output << QStringLiteral("Source folder ID: %1\n").arg(inboxId);
     output << QStringLiteral("Destination folder: %1 (%2)\n")
                   .arg(folderName, destination.isValid() ? QString::number(destination.id()) : QStringLiteral("not yet created"));
     output.flush();
